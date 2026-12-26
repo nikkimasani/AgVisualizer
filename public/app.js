@@ -296,14 +296,24 @@ function resize() {
 }
 function center(fit) {
   const w = canvas.clientWidth, h = canvas.clientHeight, side = mobile() ? 0 : 380;
-  if (fit) view.s = Math.max(0.2, Math.min((w - side) / 1700, (h - 20) / 960, 1.4), mobile() ? 0.5 : 0);
+  if (fit && mobile()) return fitFloor(w, h);
+  if (fit) view.s = Math.max(0.2, Math.min((w - side) / 1700, (h - 20) / 960, 1.4), 0);
   const [tx, ty] = mobile() ? [15.5, 5.5] : [15, 10.5];
   view.ox = 0; view.oy = 0;
   const [px, py] = view.p(tx, ty);
   view.ox = (w - side) / 2 - px; view.oy = h * (mobile() ? 0.36 : 0.52) - py;
 }
+// Phones open with the whole floor in view; pinch to move in closer.
+function fitFloor(w, h) {
+  view.s = 1; view.ox = 0; view.oy = 0;
+  const pts = [[0, 0], [GRID.w, 0], [0, GRID.d], [GRID.w, GRID.d]].map(([x, y]) => view.p(x, y));
+  const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), y0 = Math.min(...pts.map((p) => p[1])) - 130, y1 = Math.max(...pts.map((p) => p[1])) + 20;
+  const top = 70;
+  view.s = Math.max(0.16, Math.min((w - 16) / (x1 - x0), (h - top - 20) / (y1 - y0)));
+  view.ox = (w - (x1 + x0) * view.s) / 2; view.oy = top + (h - top) * 0.42 - (y1 + y0) / 2 * view.s;
+}
 function zoomAt(f, sx, sy) {
-  const ns = Math.max(0.2, Math.min(2.4, view.s * f)), k = ns / view.s;
+  const ns = Math.max(0.14, Math.min(2.4, view.s * f)), k = ns / view.s;
   view.ox = sx - (sx - view.ox) * k; view.oy = sy - (sy - view.oy) * k; view.s = ns;
 }
 const pts = new Map(); let drag = null;

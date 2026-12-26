@@ -25,6 +25,7 @@ export function initToolbox(c) {
       case 'visitor': fun.inviteVisitor(); close(); break;
       case 'visitors-toggle': fun.setVisitors(!fun.visitorsEnabled()); render(); break;
       case 'ufo': close(); fun.startEvent('ufo'); break;
+      case 'photo': close(); savePicture(); break;
       case 'connect': close(); $('legendModal').hidden = false; break;
       default:
     }
@@ -51,6 +52,7 @@ function render() {
       ${card('visitor', '🎀', 'Invite a visitor', 'Santa, fairies & friends')}
       ${card('visitors-toggle', '👀', 'Visitors: ' + (fun.visitorsEnabled() ? 'on' : 'off'), 'Tap to switch', fun.visitorsEnabled() ? 'on' : '')}
       ${card('ufo', '🛸', 'Call the UFO', 'Borrows a bench agent')}
+      ${card('photo', '📸', 'Save a picture', 'The office as it looks now')}
       ${card('connect', '🔌', 'Real sessions', 'Connect your relay')}
     </div>
     <h5>Themes</h5>
@@ -58,6 +60,18 @@ function render() {
     <h5>Furniture &amp; games <small>tap one to place it</small></h5>
     <div class="tcards small">${CATALOG_ORDER.map((id) => `<button class="tcard" data-place="${id}"><span class="te">${CATALOG[id].emoji}</span><b>${CATALOG[id].name}</b><small>${CATALOG[id].blurb}</small></button>`).join('')}</div>
     <p class="fine">Layout, looks, theme and friendships are saved in this browser only.</p>`;
+}
+
+// The canvas is transparent where the page background shows through, so paint that first.
+function savePicture() {
+  const src = $('floor'), out = document.createElement('canvas'); out.width = src.width; out.height = src.height;
+  const c = out.getContext('2d'), bg = getComputedStyle(document.body).backgroundColor;
+  c.fillStyle = /^rgba\(.*, 0\)$/.test(bg) ? '#fff3ee' : bg; c.fillRect(0, 0, out.width, out.height); c.drawImage(src, 0, 0);
+  out.toBlob(async (blob) => {
+    const name = `office-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
 }
 
 function openParty() {
